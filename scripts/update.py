@@ -154,6 +154,7 @@ for row in old_d['rows']:
     if req == 'REQ-38' and len(sh('git show origin/feature/ola-3:docs/REQ-38/README.md')) < 1500:
         acc.append("Nota: entró sin MR por merge directo; falta completar README de REQ-38 con fragmentos de código y escenarios E1–E3 y borrar rama remota")
 
+    r['branch_left'] = req_branches[0] if (r['code'] == 'OK' and req_branches) else ''
     r['acc'] = acc
     r['done'] = (r['code'] == 'OK' and r['docs'] == 'OK' and len(acc) == 0)
     new_rows.append(r)
