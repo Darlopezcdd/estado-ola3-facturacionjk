@@ -97,6 +97,7 @@
         <div class="sub">
           <span>Actualizado: <strong id="stamp"></strong></span>
           <span>Plazo entrega: <strong>Viernes 11/12/2026 10:00</strong></span>
+          <span>⏱️ Auto-actualización: <strong>cada 30 min</strong></span>
           <span class="pill-ok" id="liveBadge">Snapshot verificado · Build VERDE ✅</span>
         </div>
       </div>
@@ -530,6 +531,7 @@ async function manualRefresh() {
   }
 }
 renderAll();
+setInterval(manualRefresh, 30 * 60 * 1000);
 </script>
 </body>
 </html>

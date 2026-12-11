@@ -1,0 +1,37 @@
+name: Actualizar Tablero Ola 3 cada 30 min
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout GitHub Pages repo
+        uses: actions/checkout@v4
+
+      - name: Clonar repositorio GitLab
+        run: git clone --no-single-branch https://gitlab.com/mreap/facturacionjk_oct26feb27.git /tmp/facturacionjk_repo
+
+      - name: Actualizar index.html con el último estado
+        env:
+          TZ: America/Guayaquil
+          REPO_DIR: /tmp/facturacionjk_repo
+        run: python3 scripts/update.py
+
+      - name: Publicar cambios si hubo actualizaciones
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet index.html; then
+            git add index.html
+            git commit -m "chore: auto-actualizar tablero Ola 3 ($(TZ=America/Guayaquil date +'%d/%m/%Y %H:%M'))"
+            git push
+          else
+            echo "Sin cambios nuevos."
+          fi
