@@ -155,8 +155,10 @@ for row in old_d['rows']:
         acc.append("Nota: entró sin MR por merge directo; falta completar README de REQ-38 con fragmentos de código y escenarios E1–E3 y borrar rama remota")
 
     r['branch_left'] = req_branches[0] if (r['code'] == 'OK' and req_branches) else ''
+    if r['branch_left']:
+        acc.append(f"Borrar rama ya fusionada en GitLab: {r['branch_left']}")
     r['acc'] = acc
-    r['done'] = (r['code'] == 'OK' and r['docs'] == 'OK' and len(acc) == 0)
+    r['done'] = (r['code'] == 'OK' and r['docs'] == 'OK' and not r['branch_left'] and len(acc) == 0)
     new_rows.append(r)
 
 new_d = {"meta": {"stamp": datetime.now().strftime("%d/%m/%Y %H:%M"), "heads": heads, "ola2_in_ola3": (behind == '0'), "behind": behind}, "rows": new_rows}
