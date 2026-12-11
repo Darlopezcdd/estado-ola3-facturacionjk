@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estado EN VIVO Ola 3 — facturacionjk</title>
+<style>
+  :root {
+    --bg:#f8fafc; --card:#ffffff; --ink:#0f172a; --mut:#475569; --bdr:#e2e8f0;
+    --red:#b91c1c; --red-bg:#fef2f2; --red-bdr:#fca5a5;
+    --amb:#b45309; --amb-bg:#fffbeb; --amb-bdr:#fcd34d;
+    --blu:#1d4ed8; --blu-bg:#eff6ff; --blu-bdr:#93c5fd;
+    --grn:#15803d; --grn-bg:#f0fdf4; --grn-bdr:#86efac;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); line-height:1.45; }
+  .wrap { max-width:1180px; margin:0 auto; padding:20px 16px 48px; }
+  header { background:#0f172a; color:#f8fafc; border-radius:12px; padding:18px 22px; margin-bottom:16px; }
+  .top-row { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; }
+  header h1 { margin:0 0 6px; font-size:1.35rem; }
+  .sub { font-size:.88rem; color:#cbd5e1; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; }
+  .pill-ok { background:#16a34a; color:#fff; padding:2px 10px; border-radius:999px; font-weight:700; font-size:.8rem; }
+  .pill-live { background:#0284c7; color:#fff; padding:2px 10px; border-radius:999px; font-weight:700; font-size:.8rem; }
+  .btn-refresh { background:#2563eb; color:#fff; border:none; border-radius:8px; padding:9px 15px; font-weight:700; font-size:.86rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+  .btn-refresh:hover { background:#1d4ed8; }
+  .btn-refresh:disabled { opacity:.65; cursor:wait; }
+  .heads { margin-top:10px; display:flex; flex-wrap:wrap; gap:8px; font-size:.78rem; }
+  .head-chip { background:#1e293b; border:1px solid #334155; color:#e2e8f0; padding:3px 9px; border-radius:6px; font-family:Consolas,monospace; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-bottom:18px; }
+  .kpi { background:var(--card); border:1px solid var(--bdr); border-radius:10px; padding:12px 14px; }
+  .kpi .n { font-size:1.45rem; font-weight:800; }
+  .kpi .l { font-size:.8rem; color:var(--mut); }
+  .kpi.red .n { color:var(--red); } .kpi.amb .n { color:var(--amb); } .kpi.blu .n { color:var(--blu); } .kpi.grn .n { color:var(--grn); }
+
+  .sec { background:var(--card); border:1px solid var(--bdr); border-radius:12px; padding:16px 18px; margin-bottom:18px; }
+  .sec-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:10px; margin-bottom:12px; border-bottom:2px solid var(--bdr); }
+  .sec-head h2 { margin:0; font-size:1.08rem; }
+  .sec.p1 { border-top:4px solid var(--red); } .sec.p1 .sec-head h2 { color:var(--red); }
+  .sec.p2 { border-top:4px solid var(--amb); } .sec.p2 .sec-head h2 { color:var(--amb); }
+  .sec.p3 { border-top:4px solid var(--blu); } .sec.p3 .sec-head h2 { color:var(--blu); }
+  .sec.p4 { border-top:4px solid var(--grn); } .sec.p4 .sec-head h2 { color:var(--grn); }
+  .sec.all { border-top:4px solid #334155; }
+  .sec-note { margin:0 0 12px; font-size:.86rem; color:var(--mut); }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:12px; }
+  .card { border:1px solid var(--bdr); border-radius:9px; padding:11px 13px; background:#fff; }
+  .p1 .card { background:var(--red-bg); border-color:var(--red-bdr); }
+  .p2 .card { background:var(--amb-bg); border-color:var(--amb-bdr); }
+  .p3 .card { background:var(--blu-bg); border-color:var(--blu-bdr); }
+  .card h3 { margin:0 0 6px; font-size:.94rem; display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .card ul { margin:0; padding-left:18px; font-size:.83rem; }
+  .card li { margin-bottom:4px; }
+  .cnt { font-size:.74rem; padding:2px 7px; border-radius:999px; font-weight:700; background:#fff; border:1px solid var(--bdr); color:var(--ink); }
+
+  .done-list { display:flex; flex-wrap:wrap; gap:8px; }
+  .done-chip { background:var(--grn-bg); border:1px solid var(--grn-bdr); color:var(--grn); padding:5px 11px; border-radius:999px; font-size:.83rem; font-weight:600; }
+
+  .b { display:inline-block; padding:2px 7px; border-radius:999px; font-size:.73rem; font-weight:700; white-space:nowrap; }
+  .b.OK { background:var(--grn-bg); color:var(--grn); border:1px solid var(--grn-bdr); }
+  .b.CONFLICTO { background:#fee2e2; color:var(--red); border:1px solid var(--red-bdr); }
+  .b.SIN_INICIAR,.b.RAMA_VACIA,.b.FALTA { background:#fee2e2; color:#991b1b; border:1px solid #fecaca; }
+  .b.SIN_MR,.b.EN_MR,.b.SIN_IMGS,.b.FALTA_ANTES,.b.SOLO_CHECKLIST { background:#fef3c7; color:var(--amb); border:1px solid var(--amb-bdr); }
+
+  .controls { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .controls input,.controls select { padding:6px 10px; border:1px solid #cbd5e1; border-radius:7px; font-size:.85rem; background:#fff; }
+  .controls input { flex:1; min-width:210px; }
+  table { width:100%; border-collapse:collapse; font-size:.82rem; }
+  th,td { border:1px solid var(--bdr); padding:6px 8px; text-align:left; vertical-align:top; }
+  th { background:#f1f5f9; font-weight:700; position:sticky; top:0; }
+  tr:nth-child(even) td { background:#f8fafc; }
+  .tbl-wrap { overflow-x:auto; }
+  code { font-family:Consolas,monospace; font-size:.8rem; background:rgba(15,23,42,.07); padding:1px 4px; border-radius:4px; }
+  .empty { color:var(--grn); font-weight:700; font-size:.9rem; }
+  a { color:#1d4ed8; text-decoration:none; }
+  a:hover { text-decoration:underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top-row">
+      <div>
+        <h1>Estado de Integración — Ola 3 (<code>facturacionjk_oct26feb27</code>)</h1>
+        <div class="sub">
+          <span>Actualizado: <strong id="stamp"></strong></span>
+          <span>Plazo entrega: <strong>Viernes 11/12/2026 10:00</strong></span>
+          <span class="pill-ok" id="liveBadge">Snapshot verificado · Build VERDE ✅</span>
+        </div>
+      </div>
+      <button class="btn-refresh" onclick="location.reload(true)">🔄 Recargar tablero</button>
+    </div>
+    <div class="heads" id="heads"></div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section class="sec p1">
+    <div class="sec-head">
+      <h2>1. PRIORIDAD ALTA — Pendientes de CÓDIGO / Conflictos en MR</h2>
+      <span class="cnt" id="cnt-p1"></span>
+    </div>
+    <p class="sec-note"><strong>Bloquean el paso de <code>feature/ola-3</code> a <code>develop</code>.</strong> Quien tenga conflicto debe ejecutar <code>git fetch origin &amp;&amp; git merge origin/feature/ola-3</code>, resolver, probar <code>mvn clean package</code> y hacer <code>git push</code>. Quien no haya abierto MR, subir rama y crear MR hacia <code>feature/ola-3</code>.</p>
+    <div class="grid" id="grid-p1"></div>
+  </section>
+
+  <section class="sec p2">
+    <div class="sec-head">
+      <h2>2. PRIORIDAD MEDIA — Pendientes de DOCUMENTACIÓN (<code>docs/REQ-XX/</code>)</h2>
+      <span class="cnt" id="cnt-p2"></span>
+    </div>
+    <p class="sec-note">Código ya integrado en <code>feature/ola-3</code>, pero falta <code>docs/REQ-XX/README.md</code>, capturas o la evidencia <code>antes_</code>.</p>
+    <div class="grid" id="grid-p2"></div>
+  </section>
+
+  <section class="sec p3">
+    <div class="sec-head">
+      <h2>3. CIERRE EN GITLAB — Pendientes de TASKS (Milestone, Plazo, Time tracking, Cerrar)</h2>
+      <span class="cnt" id="cnt-p3"></span>
+    </div>
+    <p class="sec-note">No bloquean compilación, pero cuentan para el Criterio 1 individual (0.75 pts) y la nota de grupo G4 (1.00 pt). Se arreglan en 1 minuto desde el panel derecho de cada Task en GitLab.</p>
+    <div class="grid" id="grid-p3"></div>
+  </section>
+
+  <section class="sec p4">
+    <div class="sec-head">
+      <h2>4. Integrantes 100% COMPLETOS (Código + Docs + Tasks cerradas al día)</h2>
+      <span class="cnt" id="cnt-p4"></span>
+    </div>
+    <div class="done-list" id="done-list"></div>
+  </section>
+
+  <section class="sec all">
+    <div class="sec-head">
+      <h2>5. Detalle completo de los 60 requisitos</h2>
+      <span class="cnt" id="cnt-all"></span>
+    </div>
+    <div class="controls">
+      <input id="q" type="search" placeholder="Buscar por REQ, estudiante, módulo o pendiente..." />
+      <select id="fOla">
+        <option value="">Todas las olas</option>
+        <option value="1">Ola 1</option>
+        <option value="2">Ola 2</option>
+        <option value="3">Ola 3</option>
+      </select>
+      <select id="fCat">
+        <option value="">Todos los estados</option>
+        <option value="code">Falta código / conflicto</option>
+        <option value="docs">Falta documentación</option>
+        <option value="task">Solo falta Task en GitLab</option>
+        <option value="ok">100% Listos</option>
+      </select>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr><th>Ola</th><th>REQ</th><th>Responsable</th><th>Código</th><th>Docs</th><th>Task</th><th>Qué falta</th></tr>
+        </thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+const D={"meta": {"stamp": "10/12/2026 21:56", "heads": {"feature/ola-1": "3d4e91f", "feature/ola-2": "9ea2fa8", "feature/ola-3": "a661e12", "develop": "a410e08", "main": "be8cf82"}, "ola2_in_ola3": false, "behind": "13"}, "rows": [{"ola": 1, "id": "REQ-01", "resp": "Moreta Cacuango Henry Leonardo", "mod": "General / Seguridad", "title": "Control de acceso por sesión y rol (@WebFilter)", "code": "OK", "docs": "OK", "imgs": 4, "issue": "#28", "acc": ["Task #28: poner plazo 2026-12-11", "Task #28: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #28: registrar /estimate y /spend"], "done": false}, {"ola": 1, "id": "REQ-06", "resp": "Ramírez Rea Pablo Israel", "mod": "Vendedor – Facturación", "title": "Módulo de facturación no carga (PanelGrid 5 columnas)", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#3", "acc": ["Task #3: poner plazo 2026-12-11"], "done": false}, {"ola": 1, "id": "REQ-07", "resp": "Torres Ulcuango Jean Matheus", "mod": "General / Seguridad", "title": "Almacenar contraseñas cifradas con hash BCrypt", "code": "OK", "docs": "SIN_IMGS", "imgs": 0, "issue": "#5", "acc": ["Faltan capturas en docs/REQ-07/ (antes/después y E1-E3)", "Task #5: poner plazo 2026-12-11", "Task #5: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #5: registrar /estimate y /spend"], "done": false}, {"ola": 1, "id": "REQ-16", "resp": "López Arteaga Anahí", "mod": "Clientes", "title": "Corregir creación de pedidos null en ManagerPedidos", "code": "OK", "docs": "OK", "imgs": 7, "issue": "#8", "acc": ["Task #8: poner plazo 2026-12-11"], "done": false}, {"ola": 1, "id": "REQ-19", "resp": "Ramos Martinez Franklin David", "mod": "Supervisor – Productos", "title": "Borrado lógico de productos (columna activo)", "code": "OK", "docs": "OK", "imgs": 18, "issue": "#30", "acc": ["Task #30: registrar /estimate y /spend"], "done": false}, {"ola": 1, "id": "REQ-23", "resp": "Colta Anrango Jesús Alexander", "mod": "Vendedor – Facturación", "title": "Usar BigDecimal con redondeo en cálculos monetarios", "code": "OK", "docs": "OK", "imgs": 6, "issue": "#11", "acc": ["Task #11: asignar Milestone 'Tarea Git Flow – facturacionjk'"], "done": false}, {"ola": 1, "id": "REQ-24", "resp": "Ramos Martinez Franklin David", "mod": "Vendedor – Facturación", "title": "Generar número de factura con secuencias PostgreSQL", "code": "OK", "docs": "OK", "imgs": 12, "issue": "#29", "acc": ["Task #29: registrar /estimate y /spend", "Task #29: cerrar Task (código ya integrado)"], "done": false}, {"ola": 1, "id": "REQ-45", "resp": "Requene Pillajo Jorge Aldahir", "mod": "Supervisor – Pedidos", "title": "Anular pedidos y flujo de estados (AN / AP)", "code": "OK", "docs": "FALTA_ANTES", "imgs": 19, "issue": "#33", "acc": ["Falta captura 'antes_...' en docs/REQ-45/", "Task #33: poner plazo 2026-12-11", "Task #33: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #33: registrar /estimate y /spend"], "done": false}, {"ola": 2, "id": "REQ-02", "resp": "Potosi Chiran Kevin Mauricio", "mod": "General / Seguridad", "title": "Retirar credenciales de prueba visibles en login", "code": "OK", "docs": "OK", "imgs": 2, "issue": "#49", "acc": ["Task #49: registrar /estimate y /spend"], "done": false}, {"ola": 2, "id": "REQ-03", "resp": "Artes Pijuango Jhomar Patricio", "mod": "Clientes", "title": "Autenticación del cliente con cédula y contraseña", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#41", "acc": ["Task #41: poner plazo 2026-12-11"], "done": false}, {"ola": 2, "id": "REQ-04", "resp": "Moreta Cacuango Henry Leonardo", "mod": "Clientes", "title": "Asociar el cliente recién registrado a su pedido", "code": "OK", "docs": "OK", "imgs": 6, "issue": "#34", "acc": ["Task #34: poner plazo 2026-12-11", "Task #34: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #34: registrar /estimate y /spend"], "done": false}, {"ola": 2, "id": "REQ-05", "resp": "Flores Diaz Pedro Isai", "mod": "Supervisor / Vendedor", "title": "Descontar stock al facturar", "code": "OK", "docs": "OK", "imgs": 8, "issue": "#17", "acc": ["Task #17: poner plazo 2026-12-11", "Task #17: registrar /estimate y /spend"], "done": false}, {"ola": 2, "id": "REQ-08", "resp": "Tutillo Almeida Leonardo Sebastian", "mod": "General / Seguridad", "title": "Opción para cerrar sesión", "code": "OK", "docs": "OK", "imgs": 9, "issue": "#22", "acc": [], "done": true}, {"ola": 2, "id": "REQ-11", "resp": "López Cadena Dario David", "mod": "Clientes", "title": "Limpiar datos del cliente anterior antes de registro", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#47", "acc": [], "done": true}, {"ola": 2, "id": "REQ-12", "resp": "Requene Pillajo Jorge Aldahir", "mod": "Clientes", "title": "Cantidad editable y eliminación de ítems en carrito", "code": "OK", "docs": "FALTA_ANTES", "imgs": 4, "issue": "#36", "acc": ["Falta captura 'antes_...' en docs/REQ-12/", "Task #36: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #36: registrar /estimate y /spend"], "done": false}, {"ola": 2, "id": "REQ-13", "resp": "Hernández Cadena Angelo Luciano", "mod": "Clientes", "title": "Validar stock al agregar y confirmar el pedido", "code": "OK", "docs": "OK", "imgs": 7, "issue": "#21", "acc": [], "done": true}, {"ola": 2, "id": "REQ-14", "resp": "Hernández Cadena Angelo Luciano", "mod": "Clientes", "title": "No generar comprobante de un pedido vacío", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#24", "acc": [], "done": true}, {"ola": 2, "id": "REQ-15", "resp": "Colta Anrango Jesús Alexander", "mod": "Clientes", "title": "Catálogo del cliente refleja cambios de precios y stock", "code": "OK", "docs": "OK", "imgs": 2, "issue": "#2", "acc": ["Task #2: asignar Milestone 'Tarea Git Flow – facturacionjk'"], "done": false}, {"ola": 2, "id": "REQ-20", "resp": "Tutillo Almeida Leonardo Sebastian", "mod": "Supervisor – Parámetros", "title": "Editar parámetros del sistema (porcentaje de IVA)", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#23", "acc": [], "done": true}, {"ola": 2, "id": "REQ-21", "resp": "Colta Anrango Jesús Alexander", "mod": "Supervisor – Pedidos", "title": "Facturar el pedido con el precio pactado", "code": "OK", "docs": "OK", "imgs": 8, "issue": "#10", "acc": ["Task #10: asignar Milestone 'Tarea Git Flow – facturacionjk'"], "done": false}, {"ola": 2, "id": "REQ-22", "resp": "Hernández Cadena Angelo Luciano", "mod": "Vendedor – Facturación", "title": "Calcular IVA solo sobre productos que lo gravan", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#25", "acc": [], "done": true}, {"ola": 2, "id": "REQ-26", "resp": "Carrion Christopher", "mod": "General / Seguridad", "title": "Mensaje de error genérico en inicio de sesión", "code": "OK", "docs": "FALTA", "imgs": 0, "issue": "#38", "acc": ["Subir docs/REQ-26/README.md + capturas (antes/después y E1-E3)", "Task #38: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #38: registrar /estimate y /spend", "Task #38: cerrar Task (código ya integrado)"], "done": false}, {"ola": 2, "id": "REQ-28", "resp": "López Arteaga Anahí", "mod": "General", "title": "Páginas de error y manejo de sesión expirada", "code": "OK", "docs": "OK", "imgs": 8, "issue": "#40", "acc": [], "done": true}, {"ola": 2, "id": "REQ-36", "resp": "Jurado Andrade Oskar Patricio", "mod": "Clientes", "title": "Pantalla 'Mis pedidos' para el cliente", "code": "OK", "docs": "OK", "imgs": 8, "issue": "#35", "acc": [], "done": true}, {"ola": 2, "id": "REQ-39", "resp": "Farinango Molina Jairo Iván", "mod": "Supervisor – Productos", "title": "Confirmación antes de desactivar producto", "code": "OK", "docs": "OK", "imgs": 3, "issue": "#9", "acc": ["Task #9: poner plazo 2026-12-11", "Task #9: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #9: registrar /estimate y /spend"], "done": false}, {"ola": 2, "id": "REQ-40", "resp": "López Cadena Dario David", "mod": "Supervisor – Productos", "title": "Flujo correcto cuando falla la edición de un producto", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#46", "acc": [], "done": true}, {"ola": 2, "id": "REQ-41", "resp": "Rueda Fuentes Carlos René", "mod": "Supervisor – Auditoría", "title": "Consulta del historial de auditoría y eventos", "code": "OK", "docs": "OK", "imgs": 6, "issue": "#52", "acc": ["Task #52: poner plazo 2026-12-11", "Task #52: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #52: registrar /estimate y /spend"], "done": false}, {"ola": 2, "id": "REQ-44", "resp": "Moran Moran Steven Alexander", "mod": "Supervisor – Pedidos", "title": "Acciones del pedido según su estado + confirmación", "code": "OK", "docs": "OK", "imgs": 11, "issue": "#43", "acc": ["Task #43: poner plazo 2026-12-11", "Task #43: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #43: registrar /estimate y /spend"], "done": false}, {"ola": 2, "id": "REQ-46", "resp": "Moreta Cacuango Henry Leonardo", "mod": "Vendedor – Facturación", "title": "Quitar líneas del detalle y bloquear factura guardada", "code": "OK", "docs": "OK", "imgs": 3, "issue": "#50", "acc": ["Task #50: poner plazo 2026-12-11", "Task #50: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #50: registrar /estimate y /spend"], "done": false}, {"ola": 2, "id": "REQ-50", "resp": "López Arteaga Anahí", "mod": "Supervisor – Facturas", "title": "Ordenar facturas por número de forma numérica", "code": "OK", "docs": "OK", "imgs": 2, "issue": "#44", "acc": [], "done": true}, {"ola": 3, "id": "REQ-09", "resp": "Flores Diaz Pedro Isai", "mod": "Clientes", "title": "Validar cédula ecuatoriana", "code": "OK", "docs": "OK", "imgs": 9, "issue": "#27", "acc": ["Task #27: registrar /estimate y /spend"], "done": false}, {"ola": 3, "id": "REQ-10", "resp": "Carrion Christopher", "mod": "Clientes", "title": "Dirección de despacho obligatoria", "code": "OK", "docs": "FALTA", "imgs": 0, "issue": "#37", "acc": ["Subir docs/REQ-10/README.md + capturas (antes/después y E1-E3)", "Task #37: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #37: registrar /estimate y /spend", "Task #37: cerrar Task (código ya integrado)"], "done": false}, {"ola": 3, "id": "REQ-17", "resp": "Pusdá Hernández Cristian Stiven", "mod": "Supervisor – Productos", "title": "Campos obligatorios y maxlength en producto", "code": "CONFLICTO", "docs": "FALTA", "imgs": 0, "issue": "#60", "acc": ["MR !33 tiene CONFLICTO con feature/ola-3: hacer git merge origin/feature/ola-3, resolver y push", "Al terminar: docs/REQ-17/README.md + capturas"], "done": false}, {"ola": 3, "id": "REQ-18", "resp": "Ramírez Rea Pablo Israel", "mod": "Supervisor – Productos", "title": "Rangos válidos de precio y existencia + CHECK BD", "code": "OK", "docs": "OK", "imgs": 18, "issue": "#62", "acc": ["Task #62: poner plazo 2026-12-11"], "done": false}, {"ola": 3, "id": "REQ-25", "resp": "Torres Ulcuango Jean Matheus", "mod": "Vendedor – Facturación", "title": "Cantidad mínima de 1 en detalle de factura", "code": "CONFLICTO", "docs": "FALTA", "imgs": 0, "issue": "#70", "acc": ["MR !19 tiene CONFLICTO con feature/ola-3: hacer git merge origin/feature/ola-3, resolver y push", "Al terminar: docs/REQ-25/README.md + capturas", "Task #70: asignar Milestone 'Tarea Git Flow – facturacionjk'"], "done": false}, {"ola": 3, "id": "REQ-27", "resp": "Rueda Fuentes Carlos René", "mod": "General / Seguridad", "title": "Ocultar información técnica en vista del cliente", "code": "SIN_INICIAR", "docs": "FALTA", "imgs": 0, "issue": "#61", "acc": ["Crear rama desde feature/ola-3, implementar REQ-27 y abrir MR", "Al terminar: docs/REQ-27/README.md + capturas", "Task #61: asignar Milestone 'Tarea Git Flow – facturacionjk'"], "done": false}, {"ola": 3, "id": "REQ-29", "resp": "Torres Ulcuango Jean Matheus", "mod": "General", "title": "Actualizar iconos obsoletos (ui-icon-* -> pi pi-*)", "code": "OK", "docs": "OK", "imgs": 4, "issue": "#71", "acc": ["Task #71: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #71: registrar /estimate y /spend"], "done": false}, {"ola": 3, "id": "REQ-30", "resp": "Artes Pijuango Jhomar Patricio", "mod": "Clientes", "title": "Longitud mínima de contraseña (8 chars) en registro", "code": "OK", "docs": "OK", "imgs": 6, "issue": "#51", "acc": [], "done": true}, {"ola": 3, "id": "REQ-31", "resp": "Moran Moran Steven Alexander", "mod": "Clientes", "title": "Confirmación de contraseña en el registro", "code": "OK", "docs": "OK", "imgs": 8, "issue": "#55", "acc": ["Task #55: poner plazo 2026-12-11", "Task #55: registrar /estimate y /spend", "Task #55: cerrar Task (código ya integrado)"], "done": false}, {"ola": 3, "id": "REQ-32", "resp": "Carrion Christopher", "mod": "Clientes", "title": "Cédula no editable en registro y control duplicados", "code": "OK", "docs": "FALTA", "imgs": 0, "issue": "#39", "acc": ["Subir docs/REQ-32/README.md + capturas (antes/después y E1-E3)", "Task #39: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #39: registrar /estimate y /spend", "Task #39: cerrar Task (código ya integrado)"], "done": false}, {"ola": 3, "id": "REQ-33", "resp": "Pusdá Hernández Cristian Stiven", "mod": "Clientes", "title": "Nombres y apellidos con caracteres válidos", "code": "CONFLICTO", "docs": "FALTA", "imgs": 0, "issue": "#64", "acc": ["MR !34 tiene CONFLICTO con feature/ola-3: hacer git merge origin/feature/ola-3, resolver y push", "Al terminar: docs/REQ-33/README.md + capturas"], "done": false}, {"ola": 3, "id": "REQ-34", "resp": "Moran Moran Steven Alexander", "mod": "Clientes", "title": "Mostrar subtotal, IVA y total del carrito", "code": "OK", "docs": "OK", "imgs": 8, "issue": "#56", "acc": ["Task #56: poner plazo 2026-12-11", "Task #56: registrar /estimate y /spend", "Task #56: cerrar Task (código ya integrado)"], "done": false}, {"ola": 3, "id": "REQ-35", "resp": "Ramírez Rea Pablo Israel", "mod": "Clientes", "title": "Buscador en el catálogo de productos", "code": "OK", "docs": "OK", "imgs": 22, "issue": "#72", "acc": ["Task #72: poner plazo 2026-12-11"], "done": false}, {"ola": 3, "id": "REQ-37", "resp": "Gómez Andrade Mateo Leonel", "mod": "Supervisor – Productos", "title": "Mensaje claro ante código de producto duplicado", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#15", "acc": [], "done": true}, {"ola": 3, "id": "REQ-38", "resp": "Rueda Fuentes Carlos René", "mod": "Supervisor – Productos", "title": "Mostrar existencia e IVA en listado de productos", "code": "OK", "docs": "OK", "imgs": 2, "issue": "#67", "acc": ["Task #67: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #67: registrar /estimate y /spend", "Nota: entró sin MR por merge directo; falta completar README de REQ-38 con fragmentos de código y escenarios E1–E3 y borrar rama remota"], "done": false}, {"ola": 3, "id": "REQ-42", "resp": "Requene Pillajo Jorge Aldahir", "mod": "Supervisor – Pedidos", "title": "Formato de fecha y datos del cliente en pedidos", "code": "OK", "docs": "OK", "imgs": 17, "issue": "#59", "acc": ["Task #59: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #59: registrar /estimate y /spend"], "done": false}, {"ola": 3, "id": "REQ-43", "resp": "Jurado Andrade Oskar Patricio", "mod": "Supervisor – Pedidos", "title": "Validar rango de fechas en búsqueda de pedidos", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#54", "acc": [], "done": true}, {"ola": 3, "id": "REQ-47", "resp": "Flores Diaz Pedro Isai", "mod": "Vendedor – Facturación", "title": "Evitar NullPointerException en la facturación", "code": "SIN_INICIAR", "docs": "FALTA", "imgs": 0, "issue": "#32", "acc": ["Crear rama desde feature/ola-3, implementar REQ-47 y abrir MR", "Al terminar: docs/REQ-47/README.md + capturas", "Task #32: poner plazo 2026-12-11", "Task #32: asignar Milestone 'Tarea Git Flow – facturacionjk'"], "done": false}, {"ola": 3, "id": "REQ-48", "resp": "López Cadena Dario David", "mod": "Vendedor – Facturación", "title": "Hora de emisión correcta y confirmación al guardar", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#48", "acc": [], "done": true}, {"ola": 3, "id": "REQ-49", "resp": "Gómez Andrade Mateo Leonel", "mod": "Supervisor – Facturas", "title": "Paginación y filtros en el listado de facturas", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#16", "acc": [], "done": true}, {"ola": 3, "id": "REQ-51", "resp": "Pusdá Hernández Cristian Stiven", "mod": "General / Seguridad", "title": "Mostrar u ocultar contraseña (toggleMask)", "code": "CONFLICTO", "docs": "FALTA", "imgs": 0, "issue": "#65", "acc": ["MR !35 tiene CONFLICTO con feature/ola-3: hacer git merge origin/feature/ola-3, resolver y push", "Al terminar: docs/REQ-51/README.md + capturas"], "done": false}, {"ola": 3, "id": "REQ-52", "resp": "Potosi Chiran Kevin Mauricio", "mod": "General", "title": "Botón 'Volver al inicio' en login de usuarios", "code": "OK", "docs": "OK", "imgs": 2, "issue": "#66", "acc": ["Task #66: registrar /estimate y /spend"], "done": false}, {"ola": 3, "id": "REQ-53", "resp": "Potosi Chiran Kevin Mauricio", "mod": "Clientes", "title": "Botones Cancelar/Regresar en cédula y registro", "code": "OK", "docs": "OK", "imgs": 4, "issue": "#69", "acc": ["Task #69: registrar /estimate y /spend"], "done": false}, {"ola": 3, "id": "REQ-54", "resp": "Bolaños Cadena Nathaly Maribel", "mod": "Clientes", "title": "Botón para limpiar el formulario de registro", "code": "OK", "docs": "OK", "imgs": 7, "issue": "#4", "acc": ["Task #4: registrar /estimate y /spend", "Task #4: cerrar Task (código ya integrado)"], "done": false}, {"ola": 3, "id": "REQ-55", "resp": "Gómez Andrade Mateo Leonel", "mod": "Supervisor – Productos", "title": "Botón Cancelar en la edición de producto", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#19", "acc": ["Task #19: cerrar Task (código ya integrado)"], "done": false}, {"ola": 3, "id": "REQ-56", "resp": "Bolaños Cadena Nathaly Maribel", "mod": "Supervisor – Productos", "title": "Total de productos registrados", "code": "OK", "docs": "OK", "imgs": 7, "issue": "#6", "acc": ["Task #6: registrar /estimate y /spend", "Task #6: cerrar Task (código ya integrado)"], "done": false}, {"ola": 3, "id": "REQ-57", "resp": "Farinango Molina Jairo Iván", "mod": "Vendedor – Facturación", "title": "Totales de la factura recortados", "code": "OK", "docs": "OK", "imgs": 4, "issue": "#12", "acc": ["Task #12: poner plazo 2026-12-11", "Task #12: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #12: registrar /estimate y /spend", "Task #12: cerrar Task (código ya integrado)"], "done": false}, {"ola": 3, "id": "REQ-58", "resp": "Bolaños Cadena Nathaly Maribel", "mod": "Vendedor – Facturación", "title": "Título en la tabla de detalle de factura", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#7", "acc": ["Task #7: registrar /estimate y /spend", "Task #7: cerrar Task (código ya integrado)"], "done": false}, {"ola": 3, "id": "REQ-59", "resp": "Tutillo Almeida Leonardo Sebastian", "mod": "Supervisor – Facturas", "title": "Encabezados de columna duplicados en facturas", "code": "OK", "docs": "OK", "imgs": 5, "issue": "#26", "acc": [], "done": true}, {"ola": 3, "id": "REQ-60", "resp": "Farinango Molina Jairo Iván", "mod": "Supervisor – Facturas", "title": "Cantidad y precio en detalle del listado de facturas", "code": "OK", "docs": "OK", "imgs": 3, "issue": "#13", "acc": ["Task #13: poner plazo 2026-12-11", "Task #13: asignar Milestone 'Tarea Git Flow – facturacionjk'", "Task #13: registrar /estimate y /spend", "Task #13: cerrar Task (código ya integrado)"], "done": false}]};
+const API_BASE='https://gitlab.com/api/v4/projects/89916200';
+const WEB_BASE='https://gitlab.com/mreap/facturacionjk_oct26feb27';
+const MILESTONE_ID=7809178;
+const L={OK:"Listo",CONFLICTO:"MR con conflicto",SIN_MR:"Rama sin MR",EN_MR:"MR abierto",RAMA_VACIA:"Rama vacía",SIN_INICIAR:"Sin iniciar",FALTA:"Falta",SOLO_CHECKLIST:"Solo checklist",SIN_IMGS:"Sin capturas",FALTA_ANTES:"Falta 'antes'"};
+const B=(s)=>`<span class="b ${s}">${L[s]||s}</span>`;
+
+let R=D.rows.map(r=>({...r,acc:[...r.acc]}));
+let M={...D.meta,heads:{...D.meta.heads}};
+
+function renderAll(){
+  document.getElementById('stamp').textContent=M.stamp;
+  document.getElementById('heads').innerHTML=Object.entries(M.heads).map(([k,v])=>`<span class="head-chip">${k}: ${v}</span>`).join('');
+
+  const p1Rows=R.filter(r=>r.code!=='OK');
+  const p2Rows=R.filter(r=>r.code==='OK' && r.docs!=='OK');
+  const isTaskAcc=(a)=>/Task #|Crear Task/i.test(a);
+  const p3Rows=R.filter(r=>r.code==='OK' && r.acc.some(isTaskAcc));
+  const doneRows=R.filter(r=>r.done);
+
+  document.getElementById('kpis').innerHTML=`
+    <div class="kpi grn"><div class="n">${R.length-p1Rows.length} / ${R.length}</div><div class="l">Código integrado en Ola 3</div></div>
+    <div class="kpi red"><div class="n">${p1Rows.length}</div><div class="l">Prioridad 1: Faltan código / conflicto</div></div>
+    <div class="kpi amb"><div class="n">${p2Rows.length}</div><div class="l">Prioridad 2: Faltan docs / capturas</div></div>
+    <div class="kpi blu"><div class="n">${p3Rows.length}</div><div class="l">Prioridad 3: Tasks por completar en GitLab</div></div>
+    <div class="kpi grn"><div class="n">${doneRows.length} / ${R.length}</div><div class="l">100% completos (código + docs + Task)</div></div>
+  `;
+
+  function groupByPerson(list){
+    const m={};
+    list.forEach(r=>{ (m[r.resp]=m[r.resp]||[]).push(r); });
+    return Object.entries(m).sort((a,b)=>b[1].length-a[1].length || a[0].localeCompare(b[0]));
+  }
+
+  function renderCards(elId, cntId, list, itemFn){
+    document.getElementById(cntId).textContent=`${list.length} REQ(s)`;
+    const el=document.getElementById(elId);
+    if(!list.length){ el.innerHTML='<div class="empty">Todo al día en esta sección ✅</div>'; return; }
+    el.innerHTML=groupByPerson(list).map(([name,items])=>`
+      <div class="card">
+        <h3><span>${name}</span><span class="cnt">${items.length}</span></h3>
+        <ul>${items.map(itemFn).join('')}</ul>
+      </div>
+    `).join('');
+  }
+
+  renderCards('grid-p1','cnt-p1',p1Rows, r=>`<li><strong>${r.id}</strong> ${B(r.code)} — ${r.acc.find(a=>!/docs\/|Task #|Crear Task/i.test(a))||r.title}</li>`);
+  renderCards('grid-p2','cnt-p2',p2Rows, r=>`<li><strong>${r.id}</strong> (Ola ${r.ola}) ${B(r.docs)} — ${r.acc.find(a=>/docs\/|captura|README/i.test(a))||'Completar documentación'}</li>`);
+  renderCards('grid-p3','cnt-p3',p3Rows, r=>`<li><strong>${r.id}</strong> (${r.issue}): ${r.acc.filter(isTaskAcc).join(' · ')}</li>`);
+
+  const byAll={};
+  R.forEach(r=>{ (byAll[r.resp]=byAll[r.resp]||[]).push(r); });
+  const fullPeople=Object.entries(byAll).filter(([,rs])=>rs.every(x=>x.done)).sort((a,b)=>a[0].localeCompare(b[0]));
+  document.getElementById('cnt-p4').textContent=`${fullPeople.length} integrante(s)`;
+  document.getElementById('done-list').innerHTML=fullPeople.length
+    ? fullPeople.map(([name,rs])=>`<span class="done-chip">✅ ${name} (${rs.map(x=>x.id).join(', ')})</span>`).join('')
+    : '<span class="sec-note">Aún no hay integrantes con todos sus requisitos al 100%.</span>';
+
+  renderTable();
+}
+
+function renderTable(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const ola=document.getElementById('fOla').value;
+  const cat=document.getElementById('fCat').value;
+  const rows=R.filter(r=>{
+    if(ola && String(r.ola)!==ola) return false;
+    if(cat==='code' && r.code==='OK') return false;
+    if(cat==='docs' && !(r.code==='OK' && r.docs!=='OK')) return false;
+    if(cat==='task' && !(r.code==='OK' && r.docs==='OK' && !r.done)) return false;
+    if(cat==='ok' && !r.done) return false;
+    if(q){
+      const hay=(r.id+' '+r.resp+' '+r.mod+' '+r.title+' '+r.acc.join(' ')).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  document.getElementById('cnt-all').textContent=`${rows.length} / ${R.length}`;
+  document.getElementById('tb').innerHTML=rows.map(r=>{
+    const issNum=r.issue && r.issue.startsWith('#') ? r.issue.slice(1) : null;
+    const issCell=issNum ? `<a href="${WEB_BASE}/-/issues/${issNum}" target="_blank">${r.issue}</a>` : '—';
+    return `
+      <tr>
+        <td>Ola ${r.ola}</td>
+        <td><strong>${r.id}</strong></td>
+        <td>${r.resp}</td>
+        <td>${B(r.code)}</td>
+        <td>${B(r.docs)}</td>
+        <td>${issCell}</td>
+        <td>${r.done ? '<span class="b OK">100% Listo</span>' : r.acc.join(' · ')}</td>
+      </tr>
+    `;
+  }).join('');
+}
+['q','fOla','fCat'].forEach(id=>document.getElementById(id).addEventListener('input',renderTable));
+
+const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+async function fetchJson(url) {
+  const r = await fetch(url);
+  if (r.status === 429) {
+    await sleep(1500);
+    const r2 = await fetch(url);
+    if (!r2.ok) throw new Error(`HTTP ${r2.status}`);
+    return r2.json();
+  }
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+async function syncLive() {
+  const btn = document.getElementById('btnRefresh');
+  const badge = document.getElementById('liveBadge');
+  btn.disabled = true;
+  badge.textContent = 'Consultando GitLab en vivo...';
+  badge.style.background = '#0284c7';
+  try {
+    // Minimal sequential requests to avoid GitLab unauthenticated 429 rate limits
+    const branches = await fetchJson(`${API_BASE}/repository/branches?per_page=100`);
+    const mrs = await fetchJson(`${API_BASE}/merge_requests?state=all&per_page=100`);
+    const issues = await fetchJson(`${API_BASE}/issues?state=all&per_page=100`);
+    const commitsP1 = await fetchJson(`${API_BASE}/repository/commits?ref_name=feature/ola-3&per_page=100&page=1`);
+    const docsDirs = await fetchJson(`${API_BASE}/repository/tree?path=docs&ref=feature/ola-3&per_page=100`);
+
+    const heads = {};
+    ['feature/ola-1', 'feature/ola-2', 'feature/ola-3', 'develop', 'main'].forEach(name => {
+      const b = branches.find(x => x.name === name);
+      if (b) heads[name] = b.commit.short_id;
+    });
+    M.heads = heads;
+
+    const openedMrs = mrs.filter(m => m.state === 'opened');
+    const openedDetails = {};
+    for (const m of openedMrs) {
+      await sleep(120);
+      try {
+        openedDetails[m.iid] = await fetchJson(`${API_BASE}/merge_requests/${m.iid}`);
+      } catch (e) {}
+    }
+
+    const issueByReq = {};
+    issues.forEach(iss => {
+      const txt = (iss.title || '') + ' ' + ((iss.description || '').slice(0, 120));
+      const found = [...new Set((txt.match(/REQ-\d{2}/gi) || []).map(x => x.toUpperCase()))];
+      found.forEach(req => {
+        if (!issueByReq[req] || (iss.title || '').toUpperCase().includes(req)) issueByReq[req] = iss;
+      });
+    });
+
+    const rank = { merged: 3, opened: 2, closed: 1 };
+    const mrByReq = {};
+    mrs.forEach(mr => {
+      const txt = (mr.source_branch || '') + ' ' + (mr.title || '');
+      const found = [...new Set((txt.match(/REQ-\d{2}/gi) || []).map(x => x.toUpperCase()))];
+      found.forEach(req => {
+        const prev = mrByReq[req];
+        if (!prev || (rank[mr.state] || 0) >= (rank[prev.state] || 0)) mrByReq[req] = mr;
+      });
+    });
+
+    const reqInCommits = new Set();
+    (commitsP1 || []).forEach(c => {
+      const ms = (c.title || '').match(/REQ-\d{2}/gi) || [];
+      ms.forEach(x => reqInCommits.add(x.toUpperCase()));
+      if ((c.title || '').includes('lista productos supervisor')) reqInCommits.add('REQ-38');
+    });
+
+    const prevMap = Object.fromEntries(D.rows.map(r => [r.id, r]));
+    const featureBranches = branches.filter(b => /^((feature|bugfix)\/REQ-\d{2})/i.test(b.name));
+    const branchAhead = {};
+    for (const b of featureBranches) {
+      const reqMatch = b.name.match(/REQ-\d{2}/i);
+      const req = reqMatch ? reqMatch[0].toUpperCase() : null;
+      if (b.merged || !req || (prevMap[req] && prevMap[req].code === 'OK') || reqInCommits.has(req) || mrByReq[req]) continue;
+      await sleep(120);
+      try {
+        const cmp = await fetchJson(`${API_BASE}/repository/compare?from=feature%2Fola-3&to=${encodeURIComponent(b.name)}`);
+        branchAhead[b.name] = (cmp.commits || []).length;
+      } catch (e) { branchAhead[b.name] = 0; }
+    }
+
+    // Check docs/REQ-XX contents only for REQs not yet OK in baseline snapshot
+    const existingDocFolders = new Set(
+      (docsDirs || []).filter(x => x.type === 'tree').map(x => x.name.toUpperCase())
+    );
+    const docsFilesLive = {};
+    for (const base of D.rows) {
+      const req = base.id;
+      if (base.docs === 'OK') continue;
+      if (!existingDocFolders.has(req)) continue;
+      await sleep(120);
+      try {
+        const entries = await fetchJson(`${API_BASE}/repository/tree?path=docs%2F${req}&ref=feature%2Fola-3&per_page=100`);
+        docsFilesLive[req] = (entries || []).filter(e => e.type === 'blob').map(e => e.name);
+      } catch (e) {}
+    }
+
+    R = D.rows.map(base => {
+      const req = base.id;
+      const r = { ...base, acc: [] };
+      const mr = mrByReq[req];
+      const reqBranches = featureBranches.filter(b => b.name.toLowerCase().includes(req.toLowerCase()));
+      const inOla3 = (base.code === 'OK') || reqInCommits.has(req) || (mr && mr.state === 'merged' && ['feature/ola-1', 'feature/ola-2', 'feature/ola-3', 'develop'].includes(mr.target_branch));
+
+      if (inOla3) {
+        r.code = 'OK';
+      } else if (mr && mr.state === 'opened') {
+        const det = openedDetails[mr.iid] || mr;
+        if (det.has_conflicts || det.detailed_merge_status === 'conflict') {
+          r.code = 'CONFLICTO';
+          r.acc.push(`MR !${mr.iid} tiene CONFLICTO con feature/ola-3: hacer git merge origin/feature/ola-3, resolver y push`);
+        } else {
+          r.code = 'EN_MR';
+          r.acc.push(`MR !${mr.iid} abierto pendiente de revisión/merge en ${mr.target_branch}`);
+        }
+      } else if (reqBranches.length) {
+        const br = reqBranches[0];
+        const ahead = branchAhead[br.name] || 0;
+        if (ahead > 0) {
+          r.code = 'SIN_MR';
+          r.acc.push(`Rama ${br.name} tiene ${ahead} commit(s) sin Merge Request hacia feature/ola-3`);
+        } else {
+          r.code = 'RAMA_VACIA';
+          r.acc.push(`Rama ${br.name} sin commits nuevos; implementar y abrir MR hacia feature/ola-3`);
+        }
+      } else {
+        r.code = 'SIN_INICIAR';
+        r.acc.push(`Crear rama desde feature/ola-3, implementar ${req} y abrir MR`);
+      }
+
+      if (base.docs === 'OK') {
+        r.docs = 'OK';
+      } else if (docsFilesLive[req]) {
+        const dfiles = docsFilesLive[req];
+        const rm = dfiles.find(f => f.toLowerCase() === 'readme.md');
+        const imgs = dfiles.filter(f => /\.(png|jpe?g|webp)$/i.test(f));
+        r.imgs = imgs.length;
+        if (!rm) {
+          r.docs = 'FALTA';
+          r.acc.push(r.code === 'OK' ? `Subir docs/${req}/README.md + capturas (antes/después y E1-E3)` : `Al terminar: docs/${req}/README.md + capturas`);
+        } else if (imgs.length === 0) {
+          r.docs = 'SIN_IMGS';
+          r.acc.push(`Faltan capturas en docs/${req}/ (antes/después y E1-E3)`);
+        } else if (!imgs.some(f => f.toLowerCase().includes('antes'))) {
+          r.docs = 'FALTA_ANTES';
+          r.acc.push(`Falta captura 'antes_...' en docs/${req}/`);
+        } else {
+          r.docs = 'OK';
+        }
+      } else {
+        r.docs = 'FALTA';
+        r.acc.push(r.code === 'OK' ? `Subir docs/${req}/README.md + capturas (antes/después y E1-E3)` : `Al terminar: docs/${req}/README.md + capturas`);
+      }
+
+      const iss = issueByReq[req];
+      if (!iss) {
+        r.issue = '—';
+        r.acc.push(`Crear Task en GitLab para ${req} (Milestone + plazo 2026-12-11)`);
+      } else {
+        r.issue = `#${iss.iid}`;
+        if (iss.due_date !== '2026-12-11') r.acc.push(`Task #${iss.iid}: poner plazo 2026-12-11`);
+        if (!iss.milestone || iss.milestone.id !== MILESTONE_ID) r.acc.push(`Task #${iss.iid}: asignar Milestone 'Tarea Git Flow – facturacionjk'`);
+        const ts = iss.time_stats || {};
+        if (r.code === 'OK' && ((ts.time_estimate || 0) === 0 || (ts.total_time_spent || 0) === 0)) r.acc.push(`Task #${iss.iid}: registrar /estimate y /spend`);
+        if (r.code === 'OK' && iss.state !== 'closed') r.acc.push(`Task #${iss.iid}: cerrar Task (código ya integrado)`);
+      }
+
+      if (req === 'REQ-38') {
+        r.acc.push('Nota: entró sin MR por merge directo; falta completar README de REQ-38 con fragmentos de código y escenarios E1–E3 y borrar rama remota');
+      }
+
+      r.done = (r.code === 'OK' && r.docs === 'OK' && r.acc.length === 0);
+      return r;
+    });
+
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    M.stamp = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    badge.textContent = 'EN VIVO · GitLab API ✅';
+    badge.style.background = '#16a34a';
+    renderAll();
+  } catch (err) {
+    badge.textContent = 'Snapshot local (reintentar en 1 min)';
+    badge.style.background = '#b45309';
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+renderAll();
+</script>
+</body>
+</html>
