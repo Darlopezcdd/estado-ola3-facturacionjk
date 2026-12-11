@@ -43,11 +43,11 @@ with open(INDEX_PATH) as f:
     html = f.read()
 
 old_d = json.loads(re.search(r'const D=(\{.*?\});\n', html, re.S).group(1))
-heads = {br: sh(f'git rev-parse --short origin/{br}') for br in ['feature/ola-1', 'feature/ola-2', 'feature/ola-3', 'develop', 'main']}
-behind = sh('git rev-list --count origin/feature/ola-3..origin/feature/ola-2')
-log_ola3 = sh('git log origin/feature/ola-3 --oneline')
+heads = {br: sh(f'git rev-parse --short origin/{br}') for br in ['develop', 'main']}
+behind = sh('git rev-list --count origin/develop..origin/develop')
+log_ola3 = sh('git log origin/develop --oneline')
 remote_branches = [b.strip().replace('origin/', '') for b in sh('git branch -r').splitlines() if '->' not in b]
-ola3_files = sh('git ls-tree -r --name-only origin/feature/ola-3').splitlines()
+ola3_files = sh('git ls-tree -r --name-only origin/develop').splitlines()
 
 issues = api_all('/issues?state=all')
 mrs = api_all('/merge_requests?state=all')
@@ -78,7 +78,7 @@ for mr in mrs:
             mr_by_req[req] = mr
 
 ola3_req_in_log = set(r.upper() for r in re.findall(r'REQ-\d{2}', log_ola3, re.I))
-if 'p.existencia' in sh('git show origin/feature/ola-3:src/main/webapp/supervisor/productos.xhtml'):
+if 'p.existencia' in sh('git show origin/develop:src/main/webapp/supervisor/productos.xhtml'):
     ola3_req_in_log.add('REQ-38')
 
 new_rows = []
@@ -96,13 +96,13 @@ for row in old_d['rows']:
         det = opened_details.get(mr['iid'], mr)
         if det.get('has_conflicts') or det.get('detailed_merge_status') == 'conflict':
             r['code'] = 'CONFLICTO'
-            acc.append(f"MR !{mr['iid']} tiene CONFLICTO con feature/ola-3: hacer git merge origin/feature/ola-3, resolver y push")
+            acc.append(f"MR !{mr['iid']} tiene CONFLICTO con feature/ola-3: hacer git merge origin/develop, resolver y push")
         else:
             r['code'] = 'EN_MR'
             acc.append(f"MR !{mr['iid']} abierto pendiente de revisión/merge en {mr['target_branch']}")
     elif req_branches:
         br = req_branches[0]
-        ahead = sh(f'git rev-list --count origin/feature/ola-3..origin/{br}')
+        ahead = sh(f'git rev-list --count origin/develop..origin/{br}')
         if ahead and int(ahead) > 0:
             r['code'] = 'SIN_MR'
             acc.append(f"Rama {br} tiene {ahead} commit(s) sin Merge Request hacia feature/ola-3")
@@ -121,7 +121,7 @@ for row in old_d['rows']:
         r['docs'] = 'FALTA'
         acc.append(f"Subir docs/{req}/README.md + capturas (antes/después y E1-E3)" if r['code'] == 'OK' else f"Al terminar: docs/{req}/README.md + capturas")
     else:
-        content = sh(f'git show origin/feature/ola-3:{readme_files[0]}')
+        content = sh(f'git show origin/develop:{readme_files[0]}')
         if len(img_files) == 0:
             r['docs'] = 'SIN_IMGS'
             acc.append(f"Faltan capturas en docs/{req}/ (antes/después y E1-E3)")
@@ -151,7 +151,7 @@ for row in old_d['rows']:
         if r['code'] == 'OK' and iss.get('state') != 'closed':
             acc.append(f"Task #{iid}: cerrar Task (código ya integrado)")
 
-    if req == 'REQ-38' and len(sh('git show origin/feature/ola-3:docs/REQ-38/README.md')) < 1500:
+    if req == 'REQ-38' and len(sh('git show origin/develop:docs/REQ-38/README.md')) < 1500:
         acc.append("Nota: entró sin MR por merge directo; falta completar README de REQ-38 con fragmentos de código y escenarios E1–E3 y borrar rama remota")
 
     r['branch_left'] = req_branches[0] if (r['code'] == 'OK' and req_branches) else ''
